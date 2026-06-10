@@ -1,0 +1,162 @@
+// Noxar — Prisma schema (MVP)
+// Stack: PostgreSQL (Neon recommended) + Prisma ORM.
+// See NOXAR_MASTER_DOCUMENT for the full data model rationale.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Auth / Users
+// ─────────────────────────────────────────────────────────────
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  image     String?
+  daw       String? // primary DAW, captured during onboarding
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projects Project[]
+  invoices Invoice[]
+}
+
+// ─────────────────────────────────────────────────────────────
+// Project Hub
+// ─────────────────────────────────────────────────────────────
+
+enum ProjectStatus {
+  ACTIVE
+  IN_REVIEW
+  DELIVERED
+  CLOSED
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  userId      String
+  title       String
+  clientName  String?
+  clientEmail String?
+  status      ProjectStatus @default(ACTIVE)
+  deadline    DateTime?
+  bpm         Int?
+  musicalKey  String? // "key" is reserved-ish; keep explicit
+  genre       String?
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  files         ProjectFile[]
+  deliveryLinks DeliveryLink[]
+  invoices      Invoice[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+enum FileType {
+  STEM
+  MASTER
+  SESSION
+  OTHER
+}
+
+model ProjectFile {
+  id        String   @id @default(cuid())
+  projectId String
+  name      String
+  url       String
+  size      Int // bytes
+  type      FileType @default(OTHER)
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Client Delivery
+// ─────────────────────────────────────────────────────────────
+
+enum DeliveryStatus {
+  PENDING
+  APPROVED
+  REVISION_REQUESTED
+}
+
+model DeliveryLink {
+  id             String         @id @default(cuid())
+  projectId      String
+  token          String         @unique // used in the public /d/[token] route
+  password       String? // hashed when set
+  expiresAt      DateTime?
+  viewCount      Int            @default(0)
+  downloadCount  Int            @default(0)
+  lastViewedAt   DateTime?
+  status         DeliveryStatus @default(PENDING)
+  clientFeedback String?
+  createdAt      DateTime       @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Invoicing
+// ─────────────────────────────────────────────────────────────
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+}
+
+model Invoice {
+  id          String        @id @default(cuid())
+  projectId   String?
+  userId      String
+  clientName  String
+  clientEmail String?
+  amount      Int // stored in minor units (cents)
+  currency    String        @default("USD")
+  description String?
+  status      InvoiceStatus @default(DRAFT)
+  dueDate     DateTime?
+  paidAt      DateTime?
+  // Stripe wiring lands in v1.1
+  stripePaymentIntentId String?
+  createdAt             DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([projectId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Pre-launch waitlist (landing page)
+// ─────────────────────────────────────────────────────────────
+
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  source    String? // e.g. "landing", "product-hunt"
+  referrer  String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

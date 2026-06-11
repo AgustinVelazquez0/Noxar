@@ -25,6 +25,12 @@ export function SiteNav() {
           ))}
         </div>
         <Link
+          href="/login"
+          className="text-[13px] text-faint transition-colors hover:text-white"
+        >
+          Log in
+        </Link>
+        <Link
           href="#waitlist"
           className="rounded-md bg-nox px-[18px] py-2 text-[13px] font-medium text-white transition-colors hover:bg-nox-dim"
         >

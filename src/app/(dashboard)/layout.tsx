@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { NoxarLogo } from "@/components/noxar-logo";
+import { DashboardNav } from "@/components/dashboard/nav";
 import { signOutAction } from "@/app/actions/auth";
 
 export default async function DashboardLayout({
@@ -21,9 +22,12 @@ export default async function DashboardLayout({
   return (
     <div className="min-h-screen bg-night text-ink">
       <header className="flex items-center justify-between border-b border-line px-6 py-4 sm:px-8">
-        <Link href="/dashboard">
-          <NoxarLogo markSize={24} />
-        </Link>
+        <div className="flex items-center gap-6">
+          <Link href="/dashboard">
+            <NoxarLogo markSize={24} />
+          </Link>
+          <DashboardNav />
+        </div>
 
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2.5">
